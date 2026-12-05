@@ -1,23 +1,12 @@
-# ⏱️ Track8
+# Track8
 
-> **How much of your 8 hours have you actually worked today?**
-> One number, on your phone, correct even when the app has been closed all afternoon.
+A mobile-first web app for tracking an 8-hour work day: clock in, log meetings, breaks and lunch, and see how much of the day's target you have actually worked. Break and lunch reminders are built to reach you even when the phone's screen is off.
 
-[![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)](#-install-it-on-your-phone)
-[![No build step](https://img.shields.io/badge/build%20step-none-2ea44f)](#-project-structure)
-[![Vanilla JS](https://img.shields.io/badge/vanilla-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-f7df1e?logo=javascript&logoColor=black)](#-project-structure)
-[![Offline first](https://img.shields.io/badge/offline-first-0aa)](#-your-data)
-[![Node server](https://img.shields.io/badge/server-Express%20%2B%20Postgres-339933?logo=node.js&logoColor=white)](#-deploy-it)
+It installs to the home screen as a progressive web app, works offline, and can optionally sync across devices through a small Node server and Postgres.
 
-Start work, join a meeting, take a break, take lunch, end the day. ☕ Meetings count towards your 8 hours; breaks and lunch do not. Forget to come back from a break and the app chases you until you clock back in.
+A live instance runs on Render's free tier at https://track8-drra.onrender.com. After a quiet spell the first request can take several seconds while the service wakes up.
 
-Sign in with your email and a 6-digit code — no password, no sign-up form. Your hours then live both on the device and on your own server, so a new phone or a cleared browser gets them back.
-
-**The app never waits for the network.** Every tap is written locally and returns immediately; sync happens quietly in the background and is skipped entirely when there is nothing to sync to. Offline it behaves exactly as it does online.
-
----
-
-## 📸 Screenshots
+## Screenshots
 
 <p align="center">
   <img src="docs/screenshots/timer.png" width="300" alt="Timer view: progress ring, live status, meeting/break/lunch/pause/end buttons">
@@ -25,261 +14,99 @@ Sign in with your email and a 6-digit code — no password, no sign-up form. You
   <img src="docs/screenshots/week.png" width="300" alt="Week view: stacked bars per day with the goal line, logged vs expected, running balance">
 </p>
 
-<p align="center"><sub>Timer · Week. There is also a month calendar, a per-day breakdown with the full timeline, and a settings screen whose collapsed headers quote their own values.</sub></p>
+<p align="center"><sub>Timer and Week. There is also a month calendar, a per-day breakdown with the full timeline, and a settings screen whose collapsed headers quote their own values.</sub></p>
 
----
+## Features
 
-## ✨ What it does
+- **Timer** with a progress ring against your daily target (8 hours by default), and buttons for meeting, short break, lunch, pause and end day. Meetings count towards the target; breaks, lunch and paused time do not.
+- **When you can go home**: a live projected finish time and the time left, worked out from what has actually happened, not from your start time plus eight hours. If you banked extra hours earlier in the week (15 minutes or more), it also tells you when you could leave.
+- **Break and lunch reminders**: by default after 15 minutes of break and 30 of lunch, then every 5 minutes. With the server running they are sent as Web Push, so nothing has to stay alive on the phone. Without it the app falls back to a pinned notification, live nudges while the page survives in the background, and a catch-up message when you reopen it.
+- **Breaks from the notification**: on Android the pinned notification can start a break and end a break or lunch without opening the app. The tap is filed into your day with the time it happened.
+- **Other nudges**, all adjustable or switchable off in Settings: sitting at the desk too long (2 hours by default), paused too long (20 minutes), a meeting running long (1 hour), and a nudge when you reach the day's target.
+- **Forgotten shifts**: a day left running stops counting at 10 pm and is flagged until you correct it or confirm it.
+- **Corrections**: fix any day, including today, with start and finish times and minutes of meetings, breaks, lunch and pauses. Desk work is worked out from those.
+- **Week view** with stacked bars against a goal line, logged vs expected hours and a running balance, and a colour-coded **month calendar**.
+- **Several profiles** on one device, each with its own history.
+- **Export** to Excel (`.xlsx` with Daily log, Timeline and Monthly summary sheets) and **backup / restore** as JSON.
+- **Optional accounts**: sign in with an email and a 6-digit code, no password. Days, profiles and settings then sync between devices. Each account only ever sees its own rows, enforced by query scoping and by Postgres row-level security.
+- **Offline first**: every tap is saved on the device straight away and sync runs in the background. The client makes no requests to other sites.
+- **Light and dark themes**, or follow the phone. A first-run setup asks for your hours and reminder times, and a short walkthrough can be replayed from Settings.
 
-| | |
-|---|---|
-| 🎯 **One target** | A circular ring against your daily goal, live percentage, and a flip-clock readout of counted time. |
-| 🏁 **When you can go home** | A live finish time and the hours you have left — measured from what actually happened, not from your start time plus eight. |
-| 👥 **Meetings count, breaks don't** | Meetings are tracked separately so you can see how much of the week went to calls rather than to your own work. |
-| 🔔 **Reminders that survive a locked phone** | Four layers, from a server push down to a catch-up the moment you reopen the app. |
-| 📌 **A pinned notification** | Start a break from the shade without unlocking the phone. The worker handles the tap even with the app closed. |
-| 🌙 **Nothing invented, ever** | A shift you forgot to end stops accruing at 10 pm instead of reporting 30 hours. |
-| ✏️ **Every day is correctable** | Wrong start time, an accidental pause, a break you never logged — fix any of it, including today. |
-| 📅 **Week and month views** | Stacked bars with a goal line, a colour-coded calendar, and a running balance against your target. |
-| 📊 **Real `.xlsx` export** | Three sheets with real dates and real numbers — sort, filter and pivot without cleaning anything up. |
-| 👤 **Multiple profiles** | Several people on one device, each with their own history. |
-| 🔐 **Email-code accounts** | Optional. Sync across devices, with row-level security behind every query. |
-| 📴 **Offline first** | Installable PWA, full offline shell, zero external requests — no CDN fonts, no analytics, no icons from a URL. |
+The full user guide (installing on Android and iPhone, how the reminder layers work, how the finish time is worked out, correcting a day, exports, sync and where your data lives) is in [docs/guide.md](docs/guide.md).
 
----
+## Stack
 
-## 📲 Install it on your phone
+- **Client**: plain HTML, CSS and JavaScript (ES5 style). No framework, no bundler, no build step and no runtime dependencies. A service worker handles offline caching, notifications, push, and break/lunch taps from the notification. The `.xlsx` export is written by a small in-house writer (`js/xlsx.js`).
+- **Server** (optional): Node.js 18+ with Express, `pg`, `web-push`, `cookie-parser` and `dotenv`. It serves the app and the API from the same origin.
+- **Database**: PostgreSQL. The schema is created when the server starts (`create table if not exists` in `server/db.js`); there is no separate migration tool. The setup notes assume Neon.
+- **Email**: the Brevo HTTP API, used only to send sign-in codes.
+- **Hosting**: a Render blueprint is included (`render.yaml`, Node 20, free plan).
 
-Reminders only work properly once the app is on your home screen. In a browser tab, the phone treats it as a page it may freeze at any moment.
+## Running it locally
 
-- **Android (Chrome)** — open the site → ⋮ menu → **Install app**. Open Track8 from the new icon from then on.
-- **iPhone (Safari)** — open the site → Share → **Add to Home Screen**. Notifications need iOS 16.4+ *and* the home-screen install; Safari tabs cannot show them at all.
+There are two ways, depending on what you need.
 
-Then open the app, tap the 🔔 in the top bar, and allow notifications.
-
-<details>
-<summary><b>⚠️ One more step on Android — battery savers</b></summary>
-
-<br>
-
-Phone makers stack their own battery savers on top of Android, and those silence the app while the screen is off. Find your browser (or Track8, if it was installed as its own app) in:
-
-| Phone | Where to go |
-|---|---|
-| **Samsung** | Settings › Battery › Background usage limits → not in *Sleeping apps*, set to **Unrestricted** |
-| **Xiaomi / Redmi / POCO** | Settings › Apps › Manage apps › Track8 › Battery saver → **No restrictions**, and turn **Autostart** on |
-| **OnePlus / Oppo / Realme / vivo** | Settings › Battery › Battery optimisation › Track8 → **Don't optimise** |
-| **Pixel / Motorola / stock** | Settings › Apps › Track8 › Battery → **Unrestricted** |
-
-Skip this and you still get the pinned notification and a reminder the moment you open the app — you only lose the nudges while the phone is asleep.
-
-</details>
-
----
-
-## 🔔 How the reminders work
-
-You asked for: start a break, put the phone away, and be told at 15 minutes and every 5 after that if you forget to come back. Lunch the same, from 30 minutes.
-
-Nothing running inside a phone browser can be trusted to wake a sleeping phone, so this is delivered in layers. The weakest one failing never costs you the reminder entirely.
-
-| Layer | What it is | Reliability |
-|---|---|---|
-| **0️⃣ Server push** | Your deadline is held server-side and the reminder is sent to the phone at the right moment. Nothing of the app's has to still be running, so no battery manager can interfere. | ✅ Solves the problem — needs the server deployed |
-| **1️⃣ Pinned notification** | Appears the moment a break starts and stays in the shade for the whole break, stating the time you are due back and carrying **End break**. | ✅ Always |
-| **2️⃣ Live nudges** | At 15 minutes, then every 5, with sound and vibration. Needs the timer to survive the screen going off, which Android only allows for pages playing audio — so a silent track plays for the length of the break. | ⚠️ Usually on Android, never on iOS |
-| **3️⃣ Catch-up** | Whenever you open the app it derives the true elapsed time from timestamps and tells you at once: *"You have been on break for 34 minutes."* | ✅ Cannot fail |
-
-The app notices when your phone kills layer 2 and **says so**, rather than letting a late reminder look like an unreliable app.
-
-### ☕ Breaks straight from the notification
-
-On Android you never have to open the app to take a break or come back from one. The tap is handled in the background — no window appears, nothing to unlock.
-
-| What the shade shows | What it offers |
-|---|---|
-| ⏱️ On the clock | **☕ Break** |
-| 👥 In a meeting | **☕ Break** |
-| ☕ Break · back by 14:35 | **End break** |
-| 🍱 Lunch · back by 13:15 | **End lunch** |
-| ⏸️ Paused | **▶ Back on the clock** |
-
-**Why only one button?** Android sizes each notification action to its own label and packs them from the left — there is no width, gap or alignment control, and `Notification.maxActions` is **2**. Two adjacent chips got mis-hit on a real phone (the tap meant for Break landed on Lunch), and padded, differently-sized labels did not fix it. One button has the row to itself. Lunch, pause, ending the day and logging a meeting open the app on purpose — starting the wrong kind of rest without noticing is worse than unlocking the phone.
-
-**Your hours stay exact even though the app was closed.** The tap is recorded with the moment it happened and filed into your day when you next open Track8. A break ended at 14:32 is a break that ended at 14:32, whether the app caught up at 14:33 or at six in the evening.
-
-> **iOS caveat** — iPhones ignore notification buttons entirely. Tapping the notification opens the app and you clock back in from there.
-
----
-
-## 🧮 Why the numbers stay right
-
-Time is stored as a list of moments, not as a running count:
+**Tracker only** (offline support and on-device reminders; no accounts, sync or server push):
 
 ```
-09:02  started work
-11:00  meeting
-11:40  back to work
-12:31  lunch
-13:14  back to work
-18:05  ended day
+python -m http.server 8123
 ```
 
-Totals are derived by **subtracting timestamps** whenever you look. Nothing has to be awake and counting — so your hours survive the phone locking, the tab closing, the browser throttling background timers, and the laptop being suspended for a week. Counter-based versions silently lost every minute the page was not running.
+Then open http://127.0.0.1:8123/. The app has to be served over http(s); `127.0.0.1` counts as a secure origin, so this is enough. Opened straight from disk (`file://`), the service worker and notifications are disabled.
 
-It is also what makes a notification tap safe to file hours late, and what makes any day correctable after the fact.
+**Everything, including sync and sign-in** (needs Node.js 18 or newer):
 
-### 🏁 When will I hit 8 hours?
+```
+cd server
+npm install
+cp .env.example .env
+npm start
+```
 
-The timer answers it two ways, both live:
+The app is then at http://localhost:3000. Every variable in `.env` is optional for local work. With none set, the server still serves the app and switches off the parts that need them. `GET /healthz` shows what is on, for example `{"ok":true,"push":false,"pending":0,"sync":false,"mail":false}`.
 
-* **`out ~18:12`** inside the ring — the clock time you finish
-* **`Left 2h 48m`** in the row underneath, between your clock-in and that finish
-
-Neither is `start time + 8h`. Break, lunch and paused minutes are never credited, so **every minute you spend away pushes the finish later on its own** — a day that began at 09:00 with an hour of rest in it finishes at 18:00, not 17:00. Sit down again and the number stops moving.
-
-The one thing it predicts is the **lunch you have not taken yet**, which is added on and then spent as you take it. That is what keeps the figure still: *17:30 before lunch, 17:30 during it, 17:30 after* — rather than lurching half an hour later exactly as you stand up.
-
-It never shows a time it cannot stand behind. Before you start, once the goal is met, and after you clock out there is no projection at all. If 8 hours is no longer reachable before the 10 pm cut-off, you get the part you can act on instead — **`29m short`**, which holds steady while you work and grows a minute for every minute you spend away.
-
-The middle figure changes its label rather than its meaning:
-
-| | Reads |
-|---|---|
-| Day running, under target | `Left 2h 48m` |
-| Target passed, still working | `Over 42m` |
-| Day ended, under target | `Short 1h 20m` |
-| Day ended, over target | `Over 42m` |
-
-Once you clock out, **`Out`** stops being a projection and becomes the time you actually finished.
-
-### ⚡ Already ahead? Leave early
-
-If you put in extra hours earlier in the week, a line under the clock row spends it for you:
-
-> **1h 20m banked this week — you could leave at 6:08 PM**
-
-The surplus is measured the same way the week view measures it — everything credited on this week's earlier days, less one target per weekday. A Saturday shift is pure surplus. Today is left out of it, because today is the day you are spending it on.
-
-It only appears when there is at least **15 minutes** worth having, and only while you still have work left — no line for four spare minutes, and none once you have already hit the target.
-
-### 🌙 Forgot to end the day?
-
-A day **stops accruing at 10 pm**. A shift left running last Tuesday reports Tuesday's hours up to 22:00 — not the 30 or 42 hours since, which would poison the week bars, the calendar and the balance.
-
-The clock-out is stamped *at 10 pm*, not at the moment the app finds out, so the total is the same whether you open the app at 22:01 or the following Friday. Because 10 pm is a guess, the day is flagged and the recovery banner keeps asking until you either correct the hours or tap **Looks right**.
-
-Still genuinely working at 22:30? Then it is a late shift, not a forgotten one: the day runs to midnight, and if the app is open when midnight passes it closes the day there and carries your state into the new one.
-
----
-
-## ✏️ Correcting a day
-
-Open any day from the calendar or the week view → **Correct this day**.
-
-| Field | Behaviour |
-|---|---|
-| 🕘 **Started at** | The real clock-in. |
-| 🕕 **Finished at** | The real clock-out — or tick **Still on the clock** and it *is* now. |
-| 💻 **Desk work** | **Derived, never typed by hand.** It is whatever is left of the shift once meetings, breaks, lunch and pauses come off. Move the start an hour earlier and it grows by an hour. |
-| 👥 **Meetings** · ☕ **Break** · 🍱 **Lunch** · ⏸️ **Paused** | Minutes each. Change any of them and desk work follows. Tapped Pause by accident? Set it to `0` and the time returns to your desk hours. |
-
-**Correcting today does not clock you out.** *Still on the clock* is ticked automatically for a day that is still running: the finish is now, desk work is read-only because it is fully determined, and the timer picks straight back up after you save. If you are genuinely on your lunch while correcting an unrelated field, the day stays on lunch — the correction does not end it.
-
-On a closed day the form works the other way too: type a desk-work figure and the **finish time** moves instead, so the two directions never fight over the same number.
-
----
-
-## 🎨 Colour means the same thing everywhere
-
-The status pill, the ring, the week bars, the calendar and the day timeline all agree:
-
-| | | Counted? |
+| Variable | What it is for | If left empty |
 |---|---|---|
-| 🟢 Green | Work | ✅ |
-| 🔵 Blue | Meetings | ✅ |
-| 🟠 Amber | Short breaks | ❌ |
-| 🟣 Violet | Lunch | ❌ |
-| ⚫ Slate | Paused | ❌ |
+| `DATABASE_URL` | Postgres connection string for accounts, sessions and synced days | Sign-in and sync are off; the app runs local-only |
+| `BREVO_API_KEY` | Sending sign-in codes by email | Together with `MAIL_FROM_EMAIL`: if either is empty, the code is printed in the server console instead |
+| `MAIL_FROM_EMAIL` | Sender address, verified in Brevo | As above |
+| `MAIL_FROM_NAME` | Sender name | `Track8` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push key pair. Generate once with `npm run keys` | Server-sent reminders are off; on-device reminders still work |
+| `VAPID_SUBJECT` | `mailto:` contact address for push services | `mailto:track8@example.com` |
+| `PUSH_QUIPS` | Set to `1` to start server-sent reminders with a light-hearted Tanglish line | Plain English reminders |
+| `NVIDIA_NIM_API_KEY` | Lets the server fetch fresh reminder lines from NVIDIA's API every 6 hours, mixed into the built-in set (they are only used when `PUSH_QUIPS=1`) | Only the built-in lines |
+| `NVIDIA_NIM_MODEL`, `NVIDIA_NIM_URL` | Which model and endpoint that uses | `meta/llama-3.1-8b-instruct` on NVIDIA's chat completions endpoint |
+| `PORT` | HTTP port | `3000` |
+| `DATA_FILE` | Where pending reminders are saved between restarts | `server/data/reminders.json` |
 
-Colour is never the only channel: counted time is solid, uncounted time is hatched, so the answer survives red–green colour blindness. `--text-muted` is measured against its surface (5.8:1 today), never guessed.
+`.env` is gitignored. Never commit real values: the VAPID private key alone lets anyone send notifications to every phone that has installed the app.
 
----
+There is no automated test suite.
 
-## 📊 Getting your hours out
+## Deploying
 
-**Settings › Export to Excel** downloads a real `.xlsx` with three sheets:
+The client is plain HTML, CSS and JavaScript, so it can be deployed two ways.
 
-- **Daily log** — one row per day: date, clock in/out, work, meetings, counted total, target, balance, breaks, lunch, status, note. The sheet you would send to someone.
-- **Timeline** — one row per activity span. The audit trail behind the daily log.
-- **Monthly summary** — days worked, hours, expected, balance, average per day.
+### Static host, no server
 
-Dates are real dates and hours are real numbers. Headers are frozen and filters are already on.
+Copy the folder to GitHub Pages or any static host. You get the tracker, offline support and the on-device reminder layers. No accounts, no sync, no server-sent reminders; the app detects their absence and quietly runs local-only.
 
-> ⚠️ **Settings › Backup file** writes a `.json` instead. That is the boring one and the important one: **it is the only file that can be restored.** The spreadsheet is for reading and sharing; it cannot be read back in.
+**HTTPS is required.** Service workers and notifications are disabled on plain HTTP and on `file://`, and without HTTPS Android offers a bookmark shortcut rather than a real install.
 
----
-
-## 🔐 Accounts and sync
-
-Signing in is an email address and a 6-digit code. No password to forget, no sign-up step — an address becomes an account the first time it proves it can receive a code.
-
-- 🏷️ **Your name is a label, never a credential.** It fills in your profile, and only when that profile has no name yet.
-- ⬆️ **Already been using the app?** Everything on the device is uploaded the first time you sign in. Nothing starts fresh.
-- ✉️ **Changing your email** sends the code to the *new* address — that is the thing being proved; your session proves the rest.
-- 📴 **Offline** is unchanged. Days are written locally and returned immediately; sync catches up later. Where two devices edited the same day offline, the newer edit wins and the older is kept rather than thrown away.
-- 🛡️ **What is on the server:** day event logs, profile names, settings. Each account can only read its own — enforced by every query being scoped to the signed-in account *and*, behind that, by Postgres row-level security, so a query that forgot its filter returns nothing rather than everything.
-
----
-
-## 💾 Your data
-
-The working copy lives in this browser's local storage under `track8_attendance_app_v2`; the durable copy lives in your database once you are signed in.
-
-Signed out, or deployed without a server, it is **local only** — clearing your browser data deletes it, and hours logged on your phone will not appear on your laptop. Take a backup now and then.
-
-Data from the earlier version migrates automatically on first open. Those days are marked *imported*, because the original kept only totals — their timeline is a reconstruction.
-
----
-
-## 🚀 Deploy it
-
-The client is plain HTML, CSS and JavaScript. **No build step, no bundler, no framework, no dependencies.**
-
-### Option A — static host
-
-Copy the folder to GitHub Pages or any static host. You get the tracker, offline support and the on-device reminder layers. No accounts, no sync, no server-sent reminders — the app detects their absence and quietly runs local-only.
-
-> **HTTPS is required.** Service workers and notifications are disabled on plain HTTP and on `file://`, and without HTTPS Android offers a bookmark shortcut rather than a real install.
-
-### Option B — with the server
+### With the server
 
 `server/` is a small Express app that serves the site *and* runs sync and push. Same origin on purpose: a push subscription belongs to the origin that registered the service worker. `render.yaml` describes the deployment.
 
-1. **Neon** → create a Postgres project, copy the *pooled* connection string.
-2. **Brevo** → verify a sender address, create an API key. HTTP API, not SMTP — Render blocks ports 25, 465 and 587.
-3. `cd server && npm install && npm run keys` once, for the VAPID key pair.
-4. Set `DATABASE_URL`, `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` in Render's Environment tab.
-5. **Point a cron at `/healthz` every 10 minutes.** Free-tier Render idles after ~15 minutes, and an idle server cannot send a reminder on time.
+1. **Neon**: create a Postgres project and copy the *pooled* connection string.
+2. **Brevo**: verify a sender address and create an API key. The HTTP API, not SMTP: Render blocks ports 25, 465 and 587.
+3. Run `cd server && npm install && npm run keys` once, for the VAPID key pair.
+4. Set `DATABASE_URL`, `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in Render's Environment tab, plus the optional `PUSH_QUIPS` and `NVIDIA_NIM_*` ones if you want them. `render.yaml` only declares the three VAPID ones, so add the others by hand.
+5. **Point a cron at `/healthz` every 10 minutes.** Free-tier Render idles after about 15 minutes, and an idle server cannot send a reminder on time.
 
-`/healthz` reports which parts are live: `{"sync":true,"mail":true,"push":true}`. See [`server/README.md`](server/README.md) for every failure mode and what the app does in each.
-
-### 🖥️ Run it locally
-
-```bash
-# everything, including sync and sign-in
-cd server && npm install && npm start        # http://localhost:3000
-
-# tracker only — offline, on-device reminders, no accounts
-python -m http.server 8123                   # http://127.0.0.1:8123/
-```
-
-Copy `server/.env.example` to `server/.env` first. Leave `BREVO_API_KEY` empty and the sign-in code is printed to the server console instead of emailed — enough to work on the whole flow without sending mail.
-
-`127.0.0.1` counts as a secure origin. Opening `index.html` directly does **not** — service workers and notifications are disabled on `file://`.
+`/healthz` reports which parts are live, for example `{"sync":true,"mail":true,"push":true}`. See [server/README.md](server/README.md) for every failure mode and what the app does in each.
 
 <details>
-<summary><b>🔄 After you publish an update</b></summary>
+<summary><b>After you publish an update</b></summary>
 
 <br>
 
@@ -289,9 +116,7 @@ Android's **Clear cache** is safe if it is still stuck. **Clear data / Clear sto
 
 </details>
 
----
-
-## 🗂️ Project structure
+## Project structure
 
 ```
 index.html               markup, modals, sign-in screen
@@ -301,11 +126,16 @@ sw.js                    offline cache, notification delivery, push handler,
                          and break/lunch settled without opening the app
 icons/                   generated app icons
 render.yaml              deployment blueprint
+docs/guide.md            the user guide
+docs/screenshots/        the images above
 
 js/timeline.js           event log → durations. Pure: no DOM, no storage
 js/store.js              the persisted shape, validation, v1 → v2 migration
 js/xlsx.js               .xlsx writer: store-only ZIP + CRC32 + SpreadsheetML
 js/report.js             the three worksheets, built from the event logs
+js/quips.js              picks the one-liner that leads a reminder
+js/quips-english.js      reminder lines, English (the default)
+js/quips-tanglish.js     reminder lines, Tanglish
 js/handoff.js            the IndexedDB box the page and the worker share
 js/shift-card.js         what the pinned notification says and offers
 js/notify.js             the on-device reminder layers
@@ -319,16 +149,17 @@ server/db.js             schema, pool, per-account transactions
 server/auth.js           emailed codes, sessions, changing your address
 server/sync.js           the one delta-exchange endpoint
 server/reminders.js      pending reminders and the send scheduler
+server/quips.js          reminder lines for server-sent pushes
 server/mail.js           Brevo HTTP API
+server/generate-vapid.js prints a new push key pair (npm run keys)
+server/.env.example      every environment variable, with placeholder values
 ```
 
 **Read [`js/timeline.js`](js/timeline.js) first** — everything else depends on it being right. [`server/db.js`](server/db.js) is second, because everything about keeping one person's hours away from another's is decided there.
 
 Working on this with an AI assistant? [`CLAUDE.md`](CLAUDE.md) carries the invariants, the platform limits and the bugs that have already been paid for once.
 
----
-
-## 🤝 Contributing
+## Contributing
 
 The rules that are easy to break, in short:
 
