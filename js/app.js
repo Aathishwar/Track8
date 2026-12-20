@@ -772,8 +772,18 @@
 
     var reader = new FileReader();
     reader.onload = function () {
+      // Restoring replaces what is here, so what is here goes to the account first -
+      // but a network that never answers must not stop the restore.
+      UI.toast('Restoring your backup…', 'ok');
+      Promise.race([
+        Sync.run('before-restore'),
+        new Promise(function (done) { setTimeout(done, 8000); })
+      ]).then(restore);
+    };
+    function restore() {
       try {
         Store.importJSON(String(reader.result));
+        Sync.resync('restored');
         activeDayKey = today();
         openShiftDismissed = false;
         UI.closeModal(el.settingsModal);
@@ -785,7 +795,7 @@
         console.error(e);
         UI.toast('That file could not be read as a Track8 backup.', 'warn');
       }
-    };
+    }
     reader.onerror = function () { UI.toast('Could not read that file.', 'warn'); };
     reader.readAsText(file);
     event.target.value = '';

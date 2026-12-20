@@ -25,6 +25,7 @@
   var running = false;
   var queued = false;
   var applying = false;        // true while the server's own changes are being written
+  var epoch = 0;               // raised by resync(), so a reply already on its way cannot undo it
   var listeners = [];
 
   var lastResult = { at: 0, ok: null, error: '', conflicts: 0 };
@@ -383,13 +384,14 @@
     running = true;
 
     var since = lastSyncedAt();
+    var startedIn = epoch;
     var payload = localChanges(since);
     payload.since = since;
 
     return api('./api/sync', { method: 'POST', body: JSON.stringify(payload) })
       .then(function (data) {
         var changed = applyServerChanges(data);
-        setLastSyncedAt(data.now);
+        if (startedIn === epoch) setLastSyncedAt(data.now);
         lastResult = { at: Date.now(), ok: true, error: '', conflicts: data.conflicts || 0 };
         notify();
         if (changed && global.T8App && global.T8App.onSyncApplied) global.T8App.onSyncApplied();
@@ -412,6 +414,20 @@
         }
         return result;
       });
+  }
+
+  /**
+   * Offer the account everything on this device again, and take everything it has.
+   *
+   * For a restored backup. Its days carry the times they were written, which are
+   * older than a sign-in made a minute ago, so an ordinary sync took every one of
+   * them for already sent: they showed on this phone and never reached the account.
+   * Both ends keep the newer copy of a day, so offering them all again is safe.
+   */
+  function resync(reason) {
+    epoch += 1;
+    setLastSyncedAt(0);
+    return run(reason);
   }
 
   var debounceTimer = null;
@@ -481,6 +497,7 @@
     confirmEmailChange: confirmEmailChange,
     signOut: signOut,
     run: run,
+    resync: resync,
     schedule: schedule,
     status: status,
     onChange: onChange,
